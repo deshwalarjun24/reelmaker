@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Viral Reel Previewer & Safe-Zone Checker</title>
+    <!-- Tailwind CSS for high-fidelity, responsive styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons for premium UI icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Smooth scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b0f19;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e293b;
+            border-radius: 9999px;
+            border: 2px solid #0b0f19;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #334155;
+        }
+
+        /* Pulse and animated gradient effects */
+        .neon-glow {
+            box-shadow: 0 0 20px rgba(139, 92, 246, 0.15);
+        }
+        .text-glow {
+            text-shadow: 0 0 10px rgba(139, 92, 246, 0.3);
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col overflow-x-hidden selection:bg-indigo-500 selection:text-white">
+
+    <!-- Top Navigation Bar -->
+    <header class="border-b border-slate-900 bg-slate-950/80 backdrop-blur sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="p-2.5 bg-gradient-to-tr from-purple-600 via-indigo-600 to-pink-500 rounded-xl shadow-lg shadow-indigo-500/10">
+                    <i data-lucide="sparkles" class="w-6 h-6 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-black bg-gradient-to-r from-purple-400 via-pink-400 to-indigo-400 bg-clip-text text-transparent tracking-tight">
+                        Viral Reel Studio
+                    </h1>
+                    <p class="text-xs text-slate-400 font-medium">Safe-Zone Overlay, Contrast Analyzer & Formatting Assistant</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-3">
+                <span class="px-3 py-1 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-semibold rounded-full flex items-center gap-1.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-ping"></span>
+                    Ready for reel.mp4
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Studio Layout -->
+    <main class="flex-grow max-w-7xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- Left Workspace: Mobile Simulation Frame (Takes 7 Cols) -->
+        <section class="lg:col-span-7 flex flex-col gap-6 items-center">
+            
+            <!-- Video Display Container Card -->
+            <div class="w-full bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6 shadow-2xl backdrop-blur-sm relative flex flex-col justify-center items-center min-h-[640px]">
+                
+                <!-- Drag and Drop Video Zone -->
+                <div id="dropZone" class="w-full max-w-[340px] aspect-[9/16] border-2 border-dashed border-slate-800 hover:border-indigo-500/60 hover:bg-indigo-950/5 transition-all duration-300 rounded-2xl flex flex-col items-center justify-center text-center p-6 cursor-pointer py-16 gap-4">
+                    <input type="file" id="fileInput" class="hidden" accept="video/*">
+                    <div class="w-16 h-16 bg-slate-950 rounded-full flex items-center justify-center text-indigo-400 border border-slate-800 shadow-inner">
+                        <i data-lucide="video" class="w-8 h-8 animate-pulse"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-slate-200">Load Your video</h3>
+                        <p class="text-xs text-slate-400 mt-1 max-w-[220px] mx-auto leading-relaxed">
+                            Drag & drop your <span class="text-indigo-400 font-bold font-mono">reel.mp4</span> or click to choose from computer.
+                        </p>
+                    </div>
+                    <button class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 active:scale-95 transition text-xs font-semibold rounded-lg shadow-lg shadow-indigo-600/20">
+                        Select Video File
+                    </button>
+                </div>
+
+                <!-- Live Simulated Viewport Container -->
+                <div id="playerContainer" class="hidden w-full flex-col items-center justify-center relative">
+                    
+                    <!-- 9:16 Smartphone Mockup -->
+                    <div class="relative aspect-[9/16] w-full max-w-[340px] bg-slate-950 rounded-[32px] overflow-hidden shadow-[0_25px_50px_-12px_rgba(0,0,0,0.8)] border-[6px] border-slate-800 ring-4 ring-slate-900/40 relative">
+                        
+                        <!-- Speaker / Notch details -->
+                        <div class="absolute top-0 left-1/2 -translate-x-1/2 w-28 h-5 bg-slate-800 rounded-b-xl z-50 flex items-center justify-center">
+                            <div class="w-12 h-1 bg-slate-950 rounded-full"></div>
+                        </div>
+
+                        <!-- Active Video Frame -->
+                        <video id="previewVideo" class="w-full h-full object-cover transition-all duration-300" loop></video>
+
+                        <!-- Safe-Zone Transparent Red Overlays (Guidelines) -->
+                        <div id="guidelinesOverlay" class="absolute inset-0 pointer-events-none transition-opacity duration-300 opacity-0 z-30">
+                            <!-- Top Danger Zone -->
+                            <div class="absolute top-0 left-0 right-0 h-[15%] bg-rose-500/20 border-b border-rose-500/40 flex items-center justify-center text-[10px] text-rose-300 font-bold uppercase tracking-widest backdrop-blur-[1px]">
+                                Top Danger Zone (UI)
+                            </div>
+                            <!-- Safe Middle Zone -->
+                            <div class="absolute top-[15%] bottom-[25%] left-0 right-3.5 border-l-2 border-r-2 border-dashed border-emerald-500/40 flex items-center justify-center">
+                                <span class="text-[10px] text-emerald-400/60 font-semibold uppercase tracking-wider bg-slate-950/80 px-2 py-0.5 rounded-full">Safe Composition Zone</span>
+                            </div>
+                            <!-- Bottom Danger Zone -->
+                            <div class="absolute bottom-0 left-0 right-0 h-[25%] bg-rose-500/20 border-t border-rose-500/40 flex items-end justify-center pb-2 text-[10px] text-rose-300 font-bold uppercase tracking-widest backdrop-blur-[1px]">
+                                Bottom Danger Zone (Text & Icons)
+                            </div>
+                        </div>
+
+                        <!-- Instagram UI Overlay -->
+                        <div id="instagramOverlay" class="absolute inset-0 pointer-events-none transition-opacity duration-300 opacity-0 bg-gradient-to-t from-slate-950/60 via-transparent to-slate-950/40 flex flex-col justify-between p-4 text-xs z-40">
+                            <!-- Instagram Top UI -->
+                            <div class="flex justify-between items-center text-white font-semibold pt-4">
+                                <div class="flex items-center gap-1.5">
+                                    <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                                    <span class="text-sm font-bold">Reels</span>
+                                </div>
+                                <i data-lucide="camera" class="w-5 h-5"></i>
+                            </div>
+
+                            <!-- Instagram Bottom & Sidebar UI -->
+                            <div class="flex justify-between items-end gap-3 pb-2 text-white">
+                                <div class="flex flex-col gap-2.5 max-w-[70%]">
+                                    <div class="flex items-center gap-2">
+                                        <div class="w-7 h-7 rounded-full bg-gradient-to-tr from-pink-500 to-indigo-500 flex items-center justify-center font-black text-[9px] border-2 border-slate-950">ART</div>
+                                        <span class="font-bold tracking-tight text-[11px]">your_art_channel</span>
+                                        <span class="px-1.5 py-0.5 border border-white/50 rounded-md text-[8px] font-bold">Follow</span>
+                                    </div>
+                                    <p class="text-[11px] leading-relaxed drop-shadow font-normal text-slate-100">
+                                        Be honest... does this look back at you? 👁️ Rate this hyper-realistic eye draw from 1-10! #pencilart...
+                                    </p>
+                                    <div class="flex items-center gap-1.5 text-slate-300">
+                                        <i data-lucide="music" class="w-3.5 h-3.5 animate-spin-slow"></i>
+                                        <span class="text-[10px] truncate">Original Audio - Trending Beats</span>
+                                    </div>
+                                </div>
+
+                                <!-- Instagram Actions Sidebar -->
+                                <div class="flex flex-col items-center gap-4 text-white">
+                                    <div class="flex flex-col items-center gap-0.5">
+                                        <i data-lucide="heart" class="w-6 h-6"></i>
+                                        <span class="text-[10px] font-bold">28.4K</span>
+                                    </div>
+                                    <div class="flex flex-col items-center gap-0.5">
+                                        <i data-lucide="message-circle" class="w-6 h-6"></i>
+                                        <span class="text-[10px] font-bold">512</span>
+                                    </div>
+                                    <i data-lucide="send" class="w-5.5 h-5.5"></i>
+                                    <i data-lucide="more-vertical" class="w-5 h-5"></i>
+                                    <div class="w-6 h-6 rounded bg-slate-800 border border-white/40 overflow-hidden"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TikTok UI Overlay -->
+                        <div id="tiktokOverlay" class="absolute inset-0 pointer-events-none transition-opacity duration-300 opacity-0 bg-gradient-to-t from-slate-950/70 via-transparent to-slate-950/30 flex flex-col justify-between p-3.5 text-xs z-40">
+                            <!-- TikTok Top Navigation Tab -->
+                            <div class="flex justify-center gap-4 text-white/60 font-semibold pt-5 text-[13px]">
+                                <span>Following</span>
+                                <span class="text-white border-b-2 border-white pb-0.5 font-bold">For You</span>
+                            </div>
+
+                            <!-- TikTok Bottom Info + Sidebar UI -->
+                            <div class="flex justify-between items-end gap-2 pb-1 text-white">
+                                <div class="flex flex-col gap-1.5 max-w-[72%]">
+                                    <h4 class="font-bold text-[13px] tracking-tight">@creative_artist</h4>
+                                    <p class="text-[11px] leading-relaxed text-slate-100 drop-shadow">
+                                        This electric eraser trick changed my realistic drawings forever! 🤯✍️ #drawingtutorials #eye #satisfying
+                                    </p>
+                                    <div class="flex items-center gap-1 text-slate-200">
+                                        <i data-lucide="music" class="w-3 h-3 animate-spin"></i>
+                                        <span class="truncate text-[10px]">Trending Sound - Hyperrealism</span>
+                                    </div>
+                                </div>
+
+                                <!-- TikTok Actions Sidebar -->
+                                <div class="flex flex-col items-center gap-3.5">
+                                    <div class="relative pb-1">
+                                        <div class="w-9 h-9 rounded-full border border-slate-950 bg-indigo-600 flex items-center justify-center font-bold text-xs">A</div>
+                                        <div class="absolute -bottom-1 left-2.5 bg-rose-500 text-white w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold border border-slate-950">+</div>
+                                    </div>
+                                    <div class="flex flex-col items-center">
+                                        <i data-lucide="heart" class="w-7 h-7 fill-white stroke-none"></i>
+                                        <span class="text-[9px] font-semibold mt-0.5">82.3K</span>
+                                    </div>
+                                    <div class="flex flex-col items-center">
+                                        <i data-lucide="message-square" class="w-7 h-7 fill-white stroke-none"></i>
+                                        <span class="text-[9px] font-semibold mt-0.5">1.4K</span>
+                                    </div>
+                                    <div class="flex flex-col items-center">
+                                        <i data-lucide="bookmark" class="w-7 h-7 fill-white stroke-none"></i>
+                                        <span class="text-[9px] font-semibold mt-0.5">14.9K</span>
+                                    </div>
+                                    <div class="flex flex-col items-center">
+                                        <i data-lucide="share-2" class="w-7 h-7 fill-white stroke-none"></i>
+                                        <span class="text-[9px] font-semibold mt-0.5">6,120</span>
+                                    </div>
+                                    <div class="w-8 h-8 rounded-full bg-slate-800 border-2 border-slate-700 animate-spin-slow"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Customized Media Control Center -->
+                    <div class="w-full max-w-[340px] bg-slate-900 border border-slate-800 rounded-2xl p-4 mt-5 flex flex-col gap-3.5 shadow-xl">
+                        
+                        <!-- Progress slider -->
+                        <div class="flex items-center gap-2">
+                            <span id="currentTime" class="text-[10px] font-mono text-slate-400">0:00</span>
+                            <input type="range" id="progressBar" min="0" max="100" value="0" class="flex-grow accent-indigo-500 bg-slate-800 h-1.5 rounded-lg cursor-pointer">
+                            <span id="duration" class="text-[10px] font-mono text-slate-400">0:00</span>
+                        </div>
+
+                        <!-- Control buttons row -->
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <button id="playBtn" class="p-2.5 bg-indigo-600 hover:bg-indigo-500 active:scale-90 transition rounded-xl text-white shadow-md shadow-indigo-600/15">
+                                    <i data-lucide="play" class="w-5 h-5"></i>
+                                </button>
+                                <button id="muteBtn" class="p-2.5 bg-slate-800 hover:bg-slate-750 transition rounded-xl text-slate-300">
+                                    <i data-lucide="volume-2" class="w-5 h-5"></i>
+                                </button>
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <button id="resetFileBtn" class="px-3 py-2 bg-rose-950/40 hover:bg-rose-900/40 border border-rose-500/20 text-rose-400 text-xs font-semibold rounded-xl flex items-center gap-1.5 transition active:scale-95">
+                                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Reset Video
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Right Sidebar Workspace: Control Center & Overlays (Takes 5 Cols) -->
+        <section class="lg:col-span-5 flex flex-col gap-6 w-full">
+            
+            <!-- Safe-Zone Guidelines Configuration -->
+            <div class="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6 shadow-xl backdrop-blur-sm flex flex-col gap-4">
+                <div class="flex items-center gap-2 border-b border-slate-800 pb-3">
+                    <i data-lucide="layers" class="text-indigo-400 w-5 h-5"></i>
+                    <h3 class="font-bold text-slate-100">Toggle Platform Overlays</h3>
+                </div>
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    Choose an overlay to check if your hyper-realistic eye drawing remains beautifully visible under standard mobile application text layout zones.
+                </p>
+
+                <div class="grid grid-cols-2 gap-3 mt-1">
+                    <button id="toggleInstagram" class="py-3.5 px-4 rounded-xl border border-slate-800 bg-slate-950/40 hover:bg-slate-900 text-slate-300 font-semibold text-xs flex flex-col items-center justify-center gap-2 transition-all active:scale-95">
+                        <i data-lucide="instagram" class="w-6 h-6 text-pink-500"></i>
+                        <span>Instagram Reels</span>
+                    </button>
+                    <button id="toggleTiktok" class="py-3.5 px-4 rounded-xl border border-slate-800 bg-slate-950/40 hover:bg-slate-900 text-slate-300 font-semibold text-xs flex flex-col items-center justify-center gap-2 transition-all active:scale-95">
+                        <i data-lucide="clapperboard" class="w-6 h-6 text-cyan-400"></i>
+                        <span>TikTok Overlay</span>
+                    </button>
+                </div>
+
+                <div class="mt-2 pt-2 border-t border-slate-800/60">
+                    <button id="toggleGuidelines" class="w-full py-3 px-4 rounded-xl border border-slate-800 bg-slate-950/40 hover:bg-slate-900 text-slate-300 font-semibold text-xs flex items-center justify-center gap-2 transition-all active:scale-95">
+                        <i data-lucide="shield-alert" class="w-4 h-4 text-emerald-400"></i>
+                        <span>Show Safe-Zone Guides</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Real-time Filter & Contrast Grading Simulator -->
+            <div class="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6 shadow-xl backdrop-blur-sm flex flex-col gap-4">
+                <div class="flex items-center gap-2 border-b border-slate-800 pb-3">
+                    <i data-lucide="sliders" class="text-indigo-400 w-5 h-5"></i>
+                    <h3 class="font-bold text-slate-100">Aesthetic Contrast Simulator</h3>
+                </div>
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    Test how converting your reel to pure, high-contrast monochrome removes warm yellow lamp casts and highlights your incredible graphite/charcoal textures.
+                </p>
+
+                <div class="flex flex-col gap-2.5 mt-1">
+                    <button id="filterNone" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 text-white text-xs font-semibold flex justify-between items-center transition">
+                        <span>Normal (Original Colors)</span>
+                        <i data-lucide="check" class="w-4 h-4"></i>
+                    </button>
+                    <button id="filterBW" class="w-full py-2.5 px-4 rounded-xl bg-slate-950/50 hover:bg-slate-900 text-slate-400 text-xs font-semibold flex justify-between items-center transition">
+                        <span>Grayscale Monochrome</span>
+                        <i data-lucide="circle-dot" class="w-4 h-4 text-transparent"></i>
+                    </button>
+                    <button id="filterHighContrast" class="w-full py-2.5 px-4 rounded-xl bg-slate-950/50 hover:bg-slate-900 text-slate-400 text-xs font-semibold flex justify-between items-center transition">
+                        <span>High-Contrast Monochrome (Viral Grade)</span>
+                        <i data-lucide="circle-dot" class="w-4 h-4 text-transparent"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Virality Design & Composition Guidelines Checklist -->
+            <div class="bg-gradient-to-br from-indigo-950/20 via-slate-900/40 to-slate-900/40 border border-indigo-500/10 rounded-2xl p-6 shadow-xl flex flex-col gap-4">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="award" class="text-amber-400 w-5 h-5"></i>
+                    <h4 class="font-bold text-slate-100">Virality Inspection Checklist</h4>
+                </div>
+                
+                <ul class="text-xs text-slate-400 flex flex-col gap-3">
+                    <li class="flex gap-2 items-start">
+                        <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400 shrink-0 mt-0.5"></i>
+                        <span><strong>Centered Main Detail:</strong> Keep the center iris inside the dotted green lines so user attention hooks instantly.</span>
+                    </li>
+                    <li class="flex gap-2 items-start">
+                        <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400 shrink-0 mt-0.5"></i>
+                        <span><strong>Text Visibility:</strong> Keep all voice overlays and hardcoded captions out of the red Top/Bottom Danger zones!</span>
+                    </li>
+                    <li class="flex gap-2 items-start">
+                        <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400 shrink-0 mt-0.5"></i>
+                        <span><strong>Pacing Check:</strong> Make sure your transition cuts occur at exactly the right beat spikes. Keep clips under 10 seconds.</span>
+                    </li>
+                </ul>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- Footer credit -->
+    <footer class="border-t border-slate-900 py-4 text-center text-xs text-slate-500">
+        Created for Realism Artists. Design and composition helper.
+    </footer>
+
+    <!-- Application Interactive Scripts -->
+    <script>
+        // DOM Handles
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const playerContainer = document.getElementById('playerContainer');
+        const previewVideo = document.getElementById('previewVideo');
+        const playBtn = document.getElementById('playBtn');
+        const muteBtn = document.getElementById('muteBtn');
+        const progressBar = document.getElementById('progressBar');
+        const currentTimeEl = document.getElementById('currentTime');
+        const durationEl = document.getElementById('duration');
+        const resetFileBtn = document.getElementById('resetFileBtn');
+
+        // Overlay & Guideline controls
+        const instagramOverlay = document.getElementById('instagramOverlay');
+        const tiktokOverlay = document.getElementById('tiktokOverlay');
+        const guidelinesOverlay = document.getElementById('guidelinesOverlay');
+        
+        const toggleInstagram = document.getElementById('toggleInstagram');
+        const toggleTiktok = document.getElementById('toggleTiktok');
+        const toggleGuidelines = document.getElementById('toggleGuidelines');
+
+        // Grading Buttons
+        const filterNoneBtn = document.getElementById('filterNone');
+        const filterBWBtn = document.getElementById('filterBW');
+        const filterHCBtn = document.getElementById('filterHighContrast');
+
+        // Drag and drop setup
+        dropZone.addEventListener('click', () => fileInput.click());
+        
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('border-indigo-500', 'bg-indigo-950/10');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('border-indigo-500', 'bg-indigo-950/10');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('border-indigo-500', 'bg-indigo-950/10');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                loadVideoFile(files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                loadVideoFile(e.target.files[0]);
+            }
+        });
+
+        // Loading local video safely in sandbox
+        function loadVideoFile(file) {
+            const fileURL = URL.createObjectURL(file);
+            previewVideo.src = fileURL;
+            dropZone.classList.add('hidden');
+            playerContainer.classList.remove('hidden');
+            previewVideo.load();
+            previewVideo.play();
+            updatePlayIcon(true);
+        }
+
+        // Reset system
+        resetFileBtn.addEventListener('click', () => {
+            previewVideo.pause();
+            previewVideo.src = "";
+            fileInput.value = "";
+            playerContainer.classList.add('hidden');
+            dropZone.classList.remove('hidden');
+        });
+
+        // Playback toggle
+        playBtn.addEventListener('click', () => {
+            if (previewVideo.paused) {
+                previewVideo.play();
+                updatePlayIcon(true);
+            } else {
+                previewVideo.pause();
+                updatePlayIcon(false);
+            }
+        });
+
+        function updatePlayIcon(isPlaying) {
+            playBtn.innerHTML = isPlaying 
+                ? '<i data-lucide="pause" class="w-5 h-5"></i>' 
+                : '<i data-lucide="play" class="w-5 h-5"></i>';
+            lucide.createIcons();
+        }
+
+        // Mute logic
+        muteBtn.addEventListener('click', () => {
+            previewVideo.muted = !previewVideo.muted;
+            muteBtn.innerHTML = previewVideo.muted 
+                ? '<i data-lucide="volume-x" class="w-5 h-5 text-rose-400 animate-pulse"></i>' 
+                : '<i data-lucide="volume-2" class="w-5 h-5"></i>';
+            lucide.createIcons();
+        });
+
+        // Progress bar updates
+        previewVideo.addEventListener('timeupdate', () => {
+            if (previewVideo.duration) {
+                const percentage = (previewVideo.currentTime / previewVideo.duration) * 100;
+                progressBar.value = percentage;
+                currentTimeEl.textContent = formatTime(previewVideo.currentTime);
+                durationEl.textContent = formatTime(previewVideo.duration);
+            }
+        });
+
+        progressBar.addEventListener('input', () => {
+            if (previewVideo.duration) {
+                previewVideo.currentTime = (progressBar.value / 100) * previewVideo.duration;
+            }
+        });
+
+        function formatTime(secs) {
+            const m = Math.floor(secs / 60);
+            const s = Math.floor(secs % 60);
+            return `${m}:${s < 10 ? '0' : ''}${s}`;
+        }
+
+        // Overlays system management
+        let isInstaOn = false;
+        let isTiktokOn = false;
+        let isGuidelinesOn = false;
+
+        toggleInstagram.addEventListener('click', () => {
+            isInstaOn = !isInstaOn;
+            isTiktokOn = false; // Exclude tiktok
+            
+            instagramOverlay.classList.toggle('opacity-0', !isInstaOn);
+            tiktokOverlay.classList.add('opacity-0');
+
+            toggleInstagram.classList.toggle('bg-pink-600/10', isInstaOn);
+            toggleInstagram.classList.toggle('border-pink-500/35', isInstaOn);
+            toggleTiktok.classList.remove('bg-cyan-600/10', 'border-cyan-500/35');
+        });
+
+        toggleTiktok.addEventListener('click', () => {
+            isTiktokOn = !isTiktokOn;
+            isInstaOn = false; // Exclude instagram
+
+            tiktokOverlay.classList.toggle('opacity-0', !isTiktokOn);
+            instagramOverlay.classList.add('opacity-0');
+
+            toggleTiktok.classList.toggle('bg-cyan-600/10', isTiktokOn);
+            toggleTiktok.classList.toggle('border-cyan-500/35', isTiktokOn);
+            toggleInstagram.classList.remove('bg-pink-600/10', 'border-pink-500/35');
+        });
+
+        toggleGuidelines.addEventListener('click', () => {
+            isGuidelinesOn = !isGuidelinesOn;
+            guidelinesOverlay.classList.toggle('opacity-0', !isGuidelinesOn);
+            
+            toggleGuidelines.classList.toggle('bg-emerald-600/10', isGuidelinesOn);
+            toggleGuidelines.classList.toggle('border-emerald-500/35', isGuidelinesOn);
+        });
+
+        // Filter grading states
+        function updateFilterButtons(selected) {
+            [filterNoneBtn, filterBWBtn, filterHCBtn].forEach(btn => {
+                btn.classList.replace('bg-indigo-600', 'bg-slate-950/50');
+                btn.classList.replace('text-white', 'text-slate-400');
+                btn.querySelector('i').classList.replace('text-white', 'text-transparent');
+            });
+            selected.classList.replace('bg-slate-950/50', 'bg-indigo-600');
+            selected.classList.replace('text-slate-400', 'text-white');
+            selected.querySelector('i').classList.replace('text-transparent', 'text-white');
+        }
+
+        filterNoneBtn.addEventListener('click', () => {
+            previewVideo.style.filter = "none";
+            updateFilterButtons(filterNoneBtn);
+        });
+
+        filterBWBtn.addEventListener('click', () => {
+            previewVideo.style.filter = "grayscale(1)";
+            updateFilterButtons(filterBWBtn);
+        });
+
+        filterHCBtn.addEventListener('click', () => {
+            previewVideo.style.filter = "grayscale(1) contrast(1.4) brightness(1.1) saturate(1)";
+            updateFilterButtons(filterHCBtn);
+        });
+
+        // Initialize Lucide Icons on launch
+        lucide.createIcons();
+    </script>
+</body>
+</html>
